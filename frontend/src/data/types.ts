@@ -18,6 +18,20 @@ export type HoldRule = {
   check_mode?: 'exists' | 'missing'
 }
 
+/** 工作台行内的跨模块跳转链接（如维修回执 → 重开原维修任务） */
+export type RowLink = {
+  /** 按钮文案 */
+  label: string
+  /** data-testid 前缀，实际为 `${testId}-${row.id}` */
+  testId: string
+  /** 目标模块 key */
+  toModule: string
+  /** 取当前行哪个字段作为查询值（通常是原业务编号） */
+  queryField: string
+  /** 路由 query 参数名 */
+  queryKey: string
+}
+
 export type ModuleMeta = {
   key: string
   name: string
@@ -29,6 +43,8 @@ export type ModuleMeta = {
   actionTargets: Record<string, string>
   hold: HoldRule[]
   metrics: string[]
+  /** 行尾附加的跨模块链接 */
+  rowLinks?: RowLink[]
 }
 
 export type PageResult = {
@@ -41,6 +57,11 @@ export type PageResult = {
 export type ActionResult = {
   ok: boolean
   message: string
+  /**
+   * 动作被领域规则拦截时，需要顺手落盘的状态补丁。
+   * 例如派发资格不足时把维修任务标成「待检测」并记录具体原因。
+   */
+  patch?: Record<string, string | number | boolean>
 }
 
 export type OverviewResult = {

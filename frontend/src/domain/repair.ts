@@ -1,13 +1,13 @@
 import type { ActionResult, EntryRow } from '@/data/types'
-import { listRows } from '@/data/local-store'
+import { applyDispatchWriteback, checkDispatchGuard } from './repair-link'
 
 export const MODULE = 'repair'
 export const ENTITY = '维修任务'
 export const NAME = '维修任务'
 export const OPERATION_TERM = "派发任务"
-export const FIELDS = ["任务编号", "隐患编号", "维修等级", "完成期限", "登记编号", "负责人", "生效版本", "备注说明"]
+export const FIELDS = ["任务编号", "隐患编号", "维修等级", "完成期限", "登记编号", "负责人", "生效版本", "备注说明", "派发编号", "检测依据", "依据状态", "验收状态", "待检测原因"]
 export const REQUIRED_FIELDS = ["任务编号", "隐患编号", "维修等级"]
-export const STATUS_ORDER = ["草稿", "待确认", "已确认", "已撤回"]
+export const STATUS_ORDER = ["草稿", "待确认", "已确认", "已撤回", "待检测"]
 export const ACTION_RULES: Record<string, string> = {"派发任务": "已确认", "提交确认": "待确认", "撤回记录": "已撤回"}
 
 export function validate(values: Record<string, string>): string[] {
@@ -20,38 +20,23 @@ export function actionTarget(action: string): string | undefined {
 
 /**
  * 跨模块业务约束校验：
- * - 派发维修任务前，必须存在对应管段的腐蚀检测记录（维修任务与腐蚀检测联动）
- *   通过 隐患编号→隐患点→所属管段→腐蚀检测.管段编号 追溯关联
+ * 派发维修任务前，必须存在对应管段「已正式生效」的腐蚀检测记录
+ * （维修任务→隐患编号→隐患点→所属管段→腐蚀检测.管段编号 追溯）。
+ * 检测被撤回或尚未生效时拦截派发，并把任务置为「待检测」、记录具体原因。
  */
 export function crossCheck(_key: string, row: EntryRow, action: string): ActionResult | null {
   if (action !== '派发任务') return null
+  return checkDispatchGuard(row)
+}
 
-  const hiddenCode = row['隐患编号']
-  if (!hiddenCode) return null
-
-  const riskRows = listRows('risk')
-  const relatedRisk = riskRows.find((r) => r['隐患编号'] === hiddenCode)
-  if (!relatedRisk) {
-    return { ok: false, message: `隐患编号「${hiddenCode}」未找到关联隐患点，请先在隐患标记中登记。` }
-  }
-
-  const segmentId = relatedRisk['所属管段']
-  if (!segmentId) {
-    return { ok: false, message: `隐患点「${hiddenCode}」未关联管段，请先在隐患标记中补充所属管段。` }
-  }
-
-  const corrosionRows = listRows('corrosion')
-  const hasCorrosion = corrosionRows.some(
-    (c) => c['管段编号'] === segmentId && c.status !== '草稿',
-  )
-  if (!hasCorrosion) {
-    return {
-      ok: false,
-      message: `管段「${segmentId}」暂无腐蚀检测记录，派发维修任务前请先在腐蚀检测模块中完成壁厚检测，确认管道安全后方可派发。`,
-    }
-  }
-
-  return null
+/**
+ * 动作落盘后的领域副作用：
+ * 派发成功即冻结当时的腐蚀检测依据，并把派发结果回写到维修回执工作台，
+ * 两边用同一个原任务编号（派发编号）对齐。
+ */
+export function afterAction(_key: string, row: EntryRow, action: string): void {
+  if (action !== '派发任务') return
+  applyDispatchWriteback(row)
 }
 
 export function domainSnapshot(rows: EntryRow[]) {

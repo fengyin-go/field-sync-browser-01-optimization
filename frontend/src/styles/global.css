@@ -299,3 +299,81 @@ h2 {
   color: #92400e;
   margin-left: 4px;
 }
+
+/* 原草稿逐项核对面板 */
+.draft-details {
+  margin: -4px 0 10px;
+}
+.draft-details .btn.small {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+.draft-detail-list {
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  max-height: 260px;
+  overflow: auto;
+}
+.draft-detail-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid #eef2f7;
+  font-size: 12px;
+}
+.draft-detail-item:last-child {
+  border-bottom: none;
+}
+.draft-detail-code {
+  font-weight: 600;
+  color: #1f2937;
+  min-width: 96px;
+}
+.draft-detail-target {
+  color: var(--muted);
+  min-width: 64px;
+}
+.draft-detail-state {
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 11px;
+  background: #eef2f7;
+  color: #475569;
+}
+.draft-state-synced {
+  background: #d1fae5;
+  color: #065f46;
+}
+.draft-state-failed {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.draft-state-syncing {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.draft-detail-reason {
+  color: #b42318;
+  flex-basis: 100%;
+  line-height: 1.5;
+}
+.draft-retry {
+  margin-left: auto;
+  font-size: 12px;
+}
+
+/* 从回执「重开原任务」后高亮命中行 */
+.data-table tr.focus-row td {
+  background: #e8f5ee;
+}
+.row-actions .row-link {
+  margin-left: 10px;
+  white-space: nowrap;
+  text-decoration: none;
+  font-size: 13px;
+  line-height: 1.6;
+}

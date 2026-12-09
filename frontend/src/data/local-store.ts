@@ -36,6 +36,19 @@ export function allRows(): Record<string, EntryRow[]> {
   return cache
 }
 
+/**
+ * 另一个窗口/标签页写入同一个 localStorage 键时，本窗口的内存缓存已经过期。
+ * 下一次读取重新从 localStorage 解析，保证「第二页撤回检测」等跨窗口动作
+ * 能被当前页面看到（storage 事件只在其它文档触发）。
+ */
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === STORAGE_KEY) {
+      cache = null
+    }
+  })
+}
+
 export function listRows(key: string): EntryRow[] {
   return allRows()[key] ?? []
 }
